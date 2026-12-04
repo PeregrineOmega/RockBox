@@ -145,6 +145,9 @@ static uint32_t BT(uint32_t b) { return 1u << panel.btn[b]; }
 static void press(uint32_t b) { edges_btn |= BT(b); fm1_in.buttons |= BT(b); frame(); }
 static void release(uint32_t b) { fm1_in.buttons &= ~BT(b); frame(); }
 static void tap(uint32_t b) { press(b); release(b); }
+/* fork: the MIX layer is HOME held 0.5 s on the TRACKS screen (GLO held is only the menu) */
+static void mix_on(void) { go_home(); frame(); press(B_HOME); frames(32); }
+static void mix_off(void) { release(B_HOME); frames(2); }
 static void key(uint32_t k) { fm1_in.notes |= 1u << k; frame(); fm1_in.notes &= ~(1u << k); frame(); }
 static int fails;
 /* M-PYRE: the FX family opens on the AMP (the rig first): the FX page (DIST CHO DLY REV) is the fourth */
@@ -248,6 +251,34 @@ int main(int argc, char **argv)
         }
         song.g[G_MIDI] = (int16_t)m0; go_home(); frame();
     }
+
+    /* ---- fork: HOME held long is the MIX layer, GLO held only the menu */
+    go_home(); frame();
+    press(B_HOME); frames(28); check(ui.layer == LY_PLAY, "TRACKS, HOME held 0.45 s: no MIX yet");
+    frames(4); check(ui.layer == LY_MIX, "TRACKS, HOME held 0.5 s: the MIX layer");
+    release(B_HOME); frames(2);
+    check(ui.layer == LY_PLAY && !ui.home && cur_page()->scope == SC_TRK, "HOME let go: back to TRACKS (no tap: not LIVE)");
+    tap(B_HOME); frames(2); check(ui.home, "TRACKS, HOME tapped: the LIVE view, as before");
+    tap(B_FX); frames(2);
+    press(B_HOME); frames(46);
+    check(ui.layer == LY_PLAY && !ui.home && cur_page()->scope == SC_TRK, "FX pages, HOME held 0.7 s: TRACKS, no MIX yet");
+    frames(26); check(ui.layer == LY_PLAY, "... 1.15 s: still TRACKS");
+    frames(6); check(ui.layer == LY_MIX, "... 0.5 s after TRACKS showed: the MIX layer");
+    release(B_HOME); frames(2); check(ui.layer == LY_PLAY && cur_page()->scope == SC_TRK, "let go: TRACKS");
+    go_home(); song.sel = TRK_DRUM; frame(); tap(B_HOME); frames(2);
+    check(ui.home && song.sel == TRK_DRUM, "TRACKS, drums selected, HOME tapped: the drums' LIVE view");
+    press(B_HOME); frames(28); check(ui.layer == LY_PLAY && ui.home, "drums' LIVE view, HOME held 0.45 s: still there");
+    frames(4); check(ui.layer == LY_MIX, "... 0.5 s: straight to the MIX layer");
+    release(B_HOME); frames(2);
+    check(ui.layer == LY_PLAY && !ui.home && cur_page()->scope == SC_TRK, "let go: TRACKS");
+    song.sel = 0; go_home(); frame(); tap(B_HOME); frames(2);
+    press(B_HOME); frames(32); check(ui.layer == LY_PLAY && ui.home, "track 1's LIVE view, HOME held 0.5 s: no MIX (drums only)");
+    frames(14); check(!ui.home && cur_page()->scope == SC_TRK && ui.layer == LY_PLAY, "... 0.7 s: TRACKS, as before");
+    release(B_HOME); frames(2);
+    press(B_GLO); frames(38); check(ui.layer == LY_PLAY && !ui.menu, "GLO held 0.6 s: no MIX layer");
+    release(B_GLO); frames(2); check(cur_fam() == FAM_GLO && !ui.menu, "GLO let go before the menu: a tap, the GLO pages");
+    press(B_GLO); frames(40); key(0); release(B_GLO); frames(2);
+    check(!trk[0].p[P_MUTE] && cur_fam() == FAM_GLO, "GLO + key 1: no mute (GLO held is no layer), no tap");
 
     /* ---- taps open pages, holds are layers */
     go_home(); ui.force = 1; frame();
@@ -421,25 +452,25 @@ int main(int argc, char **argv)
     check(trk[0].p[P_CHORD] == 2, "SEL + KNOB 1: chords (7TH) on the track");
     ppm("layer-key");
     release(B_SCL);
-    press(B_GLO); frames(10);
-    key(0); check(trk[0].p[P_MUTE] == 1, "GLO + key 1: track 1 muted");
-    key(9); check(song.solo == 2u, "GLO + key 6: track 2 soloed");
+    mix_on();
+    key(0); check(trk[0].p[P_MUTE] == 1, "MIX + key 1: track 1 muted");
+    key(9); check(song.solo == 2u, "MIX + key 6: track 2 soloed");
     ppm("layer-mix");
     for (i = 0; i < 4u; i++) { fm1_in.notes = 1u << 26; frame(); fm1_in.notes = 0; frames(36); }   /* ~0.6 s apart */
-    check(song.g[G_BPM] >= 95 && song.g[G_BPM] <= 105, "GLO + the last key, tapped at ~0.6 s: ~100 BPM");
+    check(song.g[G_BPM] >= 95 && song.g[G_BPM] <= 105, "MIX + the last key, tapped at ~0.6 s: ~100 BPM");
     key(0); key(9);
     check(!trk[0].p[P_MUTE] && !song.solo, "again: unmuted, no solo");
     /* (2.4) key 9 held: a fill; key 10: the next bar is one (again: cancelled) */
     fm1_in.notes = 1u << key_of_white(8); frame(); frame();
-    check(fill_held == 1u && fill_now == 1u && (keys_lit() & (1u << key_of_white(8))) != 0, "GLO + key 9 held: FILL (the key lit)");
+    check(fill_held == 1u && fill_now == 1u && (keys_lit() & (1u << key_of_white(8))) != 0, "MIX + key 9 held: FILL (the key lit)");
     ui.force = 1; frame(); ppm("layer-mix-fill");
     fm1_in.notes = 0; frame(); frame();
     check(fill_held == 0u && fill_now == 0u, "key 9 let go: the fill ends");
-    key(key_of_white(9)); check(fill_arm == 1u && (keys_lit() & (1u << key_of_white(9))) != 0, "GLO + key 10: FILL NEXT BAR armed (the key lit)");
-    key(key_of_white(9)); check(fill_arm == 0u, "GLO + key 10 again: cancelled");
-    release(B_GLO);
+    key(key_of_white(9)); check(fill_arm == 1u && (keys_lit() & (1u << key_of_white(9))) != 0, "MIX + key 10: FILL NEXT BAR armed (the key lit)");
+    key(key_of_white(9)); check(fill_arm == 0u, "MIX + key 10 again: cancelled");
+    mix_off();
     fm1_in.notes = 1u << key_of_white(8); frame();     /* (no layer: a plain key, no fill) */
-    check(fill_held == 0u, "key 9 without GLO: no fill");
+    check(fill_held == 0u, "key 9 without MIX: no fill");
     fm1_in.notes = 0; frame();
     trk[0].p[P_CHORD] = 0;
     key(7); frames(2);                                /* M-PYRE: chord 2 is PW+ (3 notes): a plain note, the pen's memory one note */
@@ -719,7 +750,7 @@ int main(int argc, char **argv)
         {   /* every screen and layer: lit where the keys are notes, a glow under the tiles */
             static const struct { uint32_t ly; int lit; const char *name; } L[] = {
                 {LY_ERASE, 1, "EDIT erase"}, {LY_ROLL, 1, "ARP roll"}, {LY_SCALE, 1, "SEL key"}, {LY_SONG, 1, "SAVE song"},
-                {LY_FX, 0, "FX punch"}, {LY_STEP, 0, "SEQ steps"}, {LY_MIX, 0, "GLO mix"}};
+                {LY_FX, 0, "FX punch"}, {LY_STEP, 0, "SEQ steps"}, {LY_MIX, 0, "HOME mix"}};
             uint32_t k, ok = 1, ly0 = ui.layer;
             char what[96];
             for (k = 0; k < sizeof L / sizeof L[0]; k++) {
@@ -1235,10 +1266,10 @@ int main(int argc, char **argv)
         check(!strcmp(PT(), "ENV"), "the button still opens its family");
         tap(B_ENV);
         check(!strcmp(PT(), "ENV DEST"), "... and a second tap still steps the page");
-        press(B_GLO); frames(3);
+        mix_on();
         SEL(1);
-        check(!strcmp(PT(), "ENV DEST") && song.g[G_BPM] > bpm, "SELECT with a layer held (GLO): the tempo");
-        release(B_GLO); frames(2);
+        check(ui.layer == LY_MIX && song.g[G_BPM] > bpm, "SELECT with a layer held (MIX, HOME): the tempo");
+        mix_off();
         song.g[G_BPM] = bpm;
         go_home(); frame(); SEL(-1);
         check(song.g[G_BPM] < bpm, "back on HOME: SELECT is the tempo again");
@@ -1646,10 +1677,10 @@ int main(int argc, char **argv)
         go_home(); frames(16);
 
         for (w = 0; w < ML_N; w++) ml_tab[w] = 0;
-        press(B_GLO); frames(10);
+        mix_on();
         key(1);                                           /* F#3 */
-        release(B_GLO); frames(16);
-        check(mlu.on == 1u && !mlu.pick, "GLO + F#3: MIDI LEARN on");
+        mix_off(); frames(14);
+        check(mlu.on == 1u && !mlu.pick, "MIX + F#3: MIDI LEARN on");
         open_fx(); frame();                               /* the FX page: KNOB 1 = DIST */
         frames(16);
         ui.force = 1; frame(); ppm("header-learn");
@@ -1659,8 +1690,8 @@ int main(int argc, char **argv)
         check(ml_count() == 1u && (ml_tab[0] & 127u) == 74u && (ml_tab[0] >> 9) == ml_code(P_DIST) && !mlu.pick,
               "LEARN: a CC sent: CC 74 = track 1 DIST");
         go_home(); frames(16);
-        press(B_GLO); frames(10); key(1); release(B_GLO); frames(4);
-        check(!mlu.on, "GLO + F#3 again: LEARN off");
+        mix_on(); key(1); mix_off(); frames(2);
+        check(!mlu.on, "MIX + F#3 again: LEARN off");
         midi_cc(&trk[1], 74, 127);
         check(trk[0].p[P_DIST] == TP[P_DIST].max, "CC 74 (any channel): track 1's DIST to its top");
         trk[0].p[P_DIST] = 0;

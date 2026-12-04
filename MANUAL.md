@@ -38,7 +38,7 @@ Tracks 1 to 3 can play any sound: a guitar, a bass, a synth, keys. Track 4 is al
 
 | Control | What it does |
 | --- | --- |
-| **HOME** | tap: the LIVE view; tap again: its next group · hold: the TRACKS screen |
+| **HOME** | tap: the LIVE view; tap again: its next group · hold: the TRACKS screen · keep holding (0.5 s on TRACKS or the drums' LIVE view): the MIX layer (mute, solo, fill, tap tempo, levels) until let go |
 | **GLO** held (about 1.2 s) | the menu (settings, ABOUT); HOME held closes it |
 | **ALGORITHM** | the selected track: 1, 2, 3, 4 (drums) |
 | **PRESETS** | the selected track's sound, or the drum kit |

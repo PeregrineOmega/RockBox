@@ -35,7 +35,11 @@ static uint8_t chain_tap[CHAIN_MAX], chain_taps;        /* the section keys tapp
 #define FX_SHOW_MS 600u                                 /* fork: FX held alone this long for the punch layer; let go
                                                          * sooner, untouched: a tap (the effects) */
 #define LY_SHOW_MS(l) ((l) == LY_FX ? FX_SHOW_MS : SHOW_MS)
-#define LY_TAP_MS(l) ((l) == LY_FX ? FX_SHOW_MS : TAP_MS)
+#define GLO_MENU_MS 1200u                               /* GLO held alone this long: the menu */
+#define LY_TAP_MS(l) ((l) == LY_FX ? FX_SHOW_MS : (l) == LY_MIX ? GLO_MENU_MS : TAP_MS)   /* fork: GLO shows no
+                                                         * layer, so up to the menu a release is a tap */
+#define HOME_MIX_MS 500u                                /* fork: HOME held this long on the TRACKS screen (or after
+                                                         * its hold brought it): the MIX layer, until HOME is let go */
 
 /* the ISR's view of the panel: the layers' buttons, OCT- / OCT+, REC / PLAY of a free take */
 UI_SMALL static void layers_init(void)

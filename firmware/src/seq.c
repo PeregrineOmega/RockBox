@@ -152,13 +152,15 @@ static uint32_t dyn_bit[2];              /* OCT- / OCT+: ghost / hard on the dru
  * stay in it with the button let go, as if it were held */
 static volatile uint8_t ly_lock = LY_PLAY;
 static uint32_t layer_buttons(void) { return fm1_in.buttons | (ly_lock != LY_PLAY ? ly_bit[ly_lock % LY_COUNT] : 0u); }
-/* the layer the keys are in: the held function button (FX, EDIT, ARP, SEQ, SEL, GLO in that order),
- * else the locked one */
+/* fork: the MIX layer is HOME held past the TRACKS screen (ui_input.c home_mix), no longer GLO held */
+static volatile uint8_t ly_home_mix;
+/* the layer the keys are in: the held function button (FX, EDIT, ARP, SEQ, SEL in that order; MIX: HOME
+ * held long), else the locked one */
 static uint32_t layer_now(void)
 {
     uint32_t b = layer_buttons(), l;
     for (l = LY_FX; l < LY_COUNT; l++)
-        if (b & ly_bit[l])
+        if (l == LY_MIX ? ly_home_mix != 0u : (b & ly_bit[l]) != 0u)
             return l;
     return LY_PLAY;
 }

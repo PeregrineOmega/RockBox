@@ -221,7 +221,7 @@ UI_SMALL static void ui_leds(void)
         led_pos_init();
         ready = 1;
     }
-    led_put(nl, panel.btn[ui.layer != LY_PLAY ? LAYER_BTN[ui.layer] : cur_btn()],
+    led_put(nl, panel.btn[ui.layer == LY_MIX ? B_HOME : ui.layer != LY_PLAY ? LAYER_BTN[ui.layer] : cur_btn()],   /* (fork: MIX is HOME's) */
             ly_lock == LY_PLAY || ((fm1_ms / 300u) & 1u) != 0u || (fm1_in.buttons & ly_bit[ly_lock % LY_COUNT]) != 0u);   /* locked: blinks */
     led_put(nl, panel.btn[B_PLAY], play_led() || (song.playing && !song.rec && ft_on) ||
                                       (ci_on && ci_u % BEAT_U < BEAT_U / 4u));   /* (the count-in's beats) */
@@ -900,7 +900,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
         }
         if (d && note_edges)
             used[l] = 1;                                  /* a key while held: not a tap */
-        if (l == LY_MIX && d && !used[l] && now - t0[l] >= 1200u && !ui.menu && !ui.confirm && ly_lock == LY_PLAY) {
+        if (l == LY_MIX && d && !used[l] && now - t0[l] >= GLO_MENU_MS && !ui.menu && !ui.confirm && ly_lock == LY_PLAY) {
             used[l] = 1;                                  /* M-PYRE: GLO held alone ~1.2 s: the menu (the options) */
             ui.layer = LY_PLAY;
             ui.menu = 1;
@@ -913,8 +913,12 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
         if (!d && down[l] && l == LY_SONG)
             chain_release();                              /* SAVE let go: the section taps of the hold (ui_layers.c) */
         down[l] = (uint8_t)d;
-        if (d && held == LY_PLAY)
+        if (d && held == LY_PLAY && l != LY_MIX)          /* (fork: GLO held is no layer, only the menu) */
             held = l;
+    }
+    if (held == LY_PLAY && ly_home_mix) {                 /* fork: HOME held long: the MIX layer, shown at once */
+        held = LY_MIX;
+        used[LY_MIX] = 1;
     }
     if (ui.menu) {                                        /* (M-PYRE: GLO's hold just opened the menu) */
         ui.layer = LY_PLAY;
@@ -1136,6 +1140,43 @@ UI_SMALL static void remote_poll(void)
     fm1_remote_btn = m;
 }
 
+/* fork: HOME held on the TRACKS screen or the drums' LIVE view (from the press), or from when its 0.7 s hold
+ * brought TRACKS, for HOME_MIX_MS: the MIX layer (mute, solo, fill, tap, the levels) until HOME is let go,
+ * then TRACKS.
+ * The press is then no tap. home_mix_t: fm1_ms | 1 since TRACKS showed in this press, 0 = not counting */
+static uint32_t home_mix_t;
+UI_SMALL static int on_tracks_screen(void) { return !ui.home && ui.page == page_first(FAM_TRK); }
+UI_SMALL static void home_mix(uint32_t home)
+{
+    static uint8_t prev;
+    uint32_t l, others = 0, d = (fm1_in.buttons >> panel.btn[B_HOME]) & 1u;
+    for (l = LY_FX; l < LY_COUNT; l++)
+        others |= ly_bit[l];
+    if (!d) {
+        home_mix_t = 0;
+        ly_home_mix = 0;
+    } else if (!prev && (on_tracks_screen() || (ui.home && song.sel == TRK_DRUM)) && !ui.menu && !ui.confirm && ly_lock == LY_PLAY &&
+               !(fm1_in.buttons & others)) {
+        home_mix_t = fm1_ms | 1u;                       /* pressed on TRACKS: counting from now */
+    }
+    prev = (uint8_t)d;
+    if (home == BT_HOLD && (ui.menu || !on_tracks_screen()))
+        home_mix_t = 0;                                 /* (the hold closed the menu: nothing more) */
+    if (d && home_mix_t && !ly_home_mix && fm1_ms - (home_mix_t & ~1u) >= HOME_MIX_MS) {
+        if (ui.menu || ui.confirm || (fm1_in.buttons & others)) {
+            home_mix_t = 0;                             /* (something else took over) */
+        } else {
+            if (!on_tracks_screen()) {                  /* (the drums' LIVE view: TRACKS under the layer, for the release) */
+                vis_on = 0;
+                go_home();
+            }
+            ly_home_mix = 1;
+            ui.home_t0 |= 2u;                           /* the press is spent: no tap, no hold after */
+            ui.force = 1;
+        }
+    }
+}
+
 UI_SMALL static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
@@ -1160,8 +1201,10 @@ UI_SMALL static void ui_input(void)
             layer_unlock();
             vis_on = 0;
             go_home();
+            home_mix_t = fm1_ms | 1u;                   /* fork: held on, the MIX layer HOME_MIX_MS later */
         }
     }
+    home_mix(home);
     kb_grid = (uint8_t)grid_keys_on();                  /* (seq.c: the keys are the grid's steps) */
     if (ui.menu) {                                      /* HOME / REC taps do nothing here */
         punch.hold = 0;
