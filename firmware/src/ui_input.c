@@ -908,7 +908,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
             ui.force = 1;
             song.seq_mode = 0;
         }
-        if (!d && down[l] && !used[l] && now - t0[l] < TAP_MS && !ui.menu && !ui.confirm)
+        if (!d && down[l] && !used[l] && now - t0[l] < LY_TAP_MS(l) && !ui.menu && !ui.confirm)
             layer_tap(l);
         if (!d && down[l] && l == LY_SONG)
             chain_release();                              /* SAVE let go: the section taps of the hold (ui_layers.c) */
@@ -965,7 +965,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
     layer_knobs(held);
     if (ui.layer_used)
         used[held] = 1;
-    if (ui.layer == LY_PLAY && (used[held] || now - t0[held] >= SHOW_MS)) {
+    if (ui.layer == LY_PLAY && (used[held] || now - t0[held] >= LY_SHOW_MS(held))) {
         ui.layer = (uint8_t)held;                         /* show it (not for a quick tap) */
         if (held == LY_STEP && (uint32_t)ui.step_page * 16u >= trk_len(TSEL))
             ui.step_page = 0;

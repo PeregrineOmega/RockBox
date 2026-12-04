@@ -32,6 +32,10 @@ static uint8_t chain_tap[CHAIN_MAX], chain_taps;        /* the section keys tapp
                                                          * is asked for at once; two or more: a chain on release) */
 #define TAP_MS 450u                                     /* a press shorter than this, untouched: a tap */
 #define SHOW_MS 140u                                    /* the layer shows after this (a tap does not flash it) */
+#define FX_SHOW_MS 600u                                 /* fork: FX held alone this long for the punch layer; let go
+                                                         * sooner, untouched: a tap (the effects) */
+#define LY_SHOW_MS(l) ((l) == LY_FX ? FX_SHOW_MS : SHOW_MS)
+#define LY_TAP_MS(l) ((l) == LY_FX ? FX_SHOW_MS : TAP_MS)
 
 /* the ISR's view of the panel: the layers' buttons, OCT- / OCT+, REC / PLAY of a free take */
 UI_SMALL static void layers_init(void)
