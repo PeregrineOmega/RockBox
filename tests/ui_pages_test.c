@@ -287,11 +287,11 @@ int main(int argc, char **argv)
     go_home(); frame();
     tap(B_FX); check(cur_fam() == FAM_FX, "FX tapped: the FX pages");
     go_home(); frame();
-    press(B_FX); frames(30); release(B_FX); frames(2);   /* fork: FX_SHOW_MS 600 */
-    check(cur_fam() == FAM_FX, "FX held 0.5 s, let go: a tap, the FX pages (no punch layer)");
+    press(B_FX); frames(25); release(B_FX); frames(2);   /* fork: FX_SHOW_MS 500 */
+    check(cur_fam() == FAM_FX, "FX held 0.4 s, let go: a tap, the FX pages (no punch layer)");
     go_home(); frame();
     press(B_FX); frames(30); check(ui.layer == LY_PLAY, "FX held 0.48 s: no punch layer yet");
-    frames(8); check(ui.layer == LY_FX && punch.hold, "FX held 0.6 s: the punch layer shows");
+    frames(3); check(ui.layer == LY_FX && punch.hold, "FX held 0.5 s: the punch layer shows");
     check(keys_guide() == (1u << key_of_white(0) | 1u << key_of_white(4) | 1u << key_of_white(8) | 1u << key_of_white(12)),
           "FX held: keys 1, 5, 9, 13 lit dim (the rows of the grid)");
     ppm("layer-punch");
