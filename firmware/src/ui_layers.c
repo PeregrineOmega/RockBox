@@ -32,16 +32,26 @@ static uint8_t chain_tap[CHAIN_MAX], chain_taps;        /* the section keys tapp
                                                          * is asked for at once; two or more: a chain on release) */
 #define TAP_MS 450u                                     /* a press shorter than this, untouched: a tap */
 #define SHOW_MS 140u                                    /* the layer shows after this (a tap does not flash it) */
-#define FX_SHOW_MS 500u                                 /* fork: FX held alone this long for the punch layer; let go
-                                                         * sooner, untouched: a tap (the effects) */
-#define SAVE_SHOW_MS 500u                               /* fork: SAVE held alone this long for the SONG layer; let go
-                                                         * sooner, untouched: a tap (the song page) */
-#define LY_SHOW_MS(l) ((l) == LY_FX ? FX_SHOW_MS : (l) == LY_SONG ? SAVE_SHOW_MS : SHOW_MS)
-#define GLO_MENU_MS 1200u                               /* GLO held alone this long: the menu */
-#define LY_TAP_MS(l) ((l) == LY_FX ? FX_SHOW_MS : (l) == LY_SONG ? SAVE_SHOW_MS : (l) == LY_MIX ? GLO_MENU_MS : TAP_MS)   /* fork: GLO shows no
-                                                         * layer, so up to the menu a release is a tap */
-#define HOME_MIX_MS 500u                                /* fork: HOME held this long on the TRACKS screen (or after
-                                                         * its hold brought it): the MIX layer, until HOME is let go */
+/* ---- fork: HOLD TIMES, one per button, in milliseconds (500 = 0.5 s). Each can be changed on its own.
+ * A layer button held alone this long shows its layer; let go sooner, without touching anything, and it is
+ * a tap (its pages). A key or knob used while the button is held acts at once, whatever the time. */
+#define FX_SHOW_MS 500u                                 /* FX held: the punch layer */
+#define SAVE_SHOW_MS 500u                               /* SAVE held: the SONG layer */
+#define ARP_SHOW_MS 500u                                /* ARP held: the ROLL layer */
+#define SEQ_SHOW_MS 500u                                /* SEQ held: the STEP layer */
+#define EDIT_SHOW_MS 500u                               /* EDIT held: the ERASE layer (undo / redo, erase) */
+#define SEL_SHOW_MS 500u                                /* SEL held: the SCALE layer (the key of the song) */
+#define GLO_MENU_MS 1200u                               /* GLO held alone: the menu (GLO shows no layer, so up to
+                                                         * this a release is a tap) */
+#define HOME_HOLD_MS 700u                               /* HOME held: from LIVE (or a page) to the TRACKS screen */
+#define HOME_MIX_MS 500u                                /* HOME held this long on the TRACKS screen (or after its hold
+                                                         * brought it): the MIX layer, until HOME is let go */
+#define REC_HOLD_MS 700u                                /* REC held: the clear ring starts */
+#define HOLD_CLEAR_MS 1300u                             /* ... and fills in this much more: the track cleared */
+#define LY_HOLD_MS(l) ((l) == LY_FX ? FX_SHOW_MS : (l) == LY_SONG ? SAVE_SHOW_MS : (l) == LY_ROLL ? ARP_SHOW_MS : \
+                       (l) == LY_STEP ? SEQ_SHOW_MS : (l) == LY_ERASE ? EDIT_SHOW_MS : (l) == LY_SCALE ? SEL_SHOW_MS : 0u)
+#define LY_SHOW_MS(l) (LY_HOLD_MS(l) ? LY_HOLD_MS(l) : SHOW_MS)
+#define LY_TAP_MS(l) (LY_HOLD_MS(l) ? LY_HOLD_MS(l) : (l) == LY_MIX ? GLO_MENU_MS : TAP_MS)
 
 /* the ISR's view of the panel: the layers' buttons, OCT- / OCT+, REC / PLAY of a free take */
 UI_SMALL static void layers_init(void)
@@ -1062,7 +1072,6 @@ UI_SMALL static void layer_screen_draw(void)
 }
 
 /* HOLD to confirm: a ring fills while REC (clear the track) or SAVE (save the project) is held */
-#define HOLD_CLEAR_MS 1300u                             /* after the 0.7 s that make REC a hold */
 #define HOLD_SAVE_MS 1000u
 UI_SMALL static void hold_screen_draw(void)
 {

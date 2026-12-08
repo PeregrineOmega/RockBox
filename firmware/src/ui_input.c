@@ -770,7 +770,7 @@ UI_SMALL static void seq_entry(uint32_t pressed)
     }
 }
 
-/* HOME: tap on release, hold 0.7 s fires once. t0 = press time | 1,
+/* HOME: tap on release, hold HOME_HOLD_MS fires once. t0 = press time | 1,
  * bit 1 = fired (or swallowed: then the release is no tap either) */
 enum { BT_NONE, BT_TAP, BT_HOLD };
 UI_SMALL static uint32_t btn_hold(uint32_t *t0, uint32_t label, uint32_t now, int hold_ok)
@@ -779,7 +779,7 @@ UI_SMALL static uint32_t btn_hold(uint32_t *t0, uint32_t label, uint32_t now, in
     if ((fm1_in.buttons >> panel.btn[label]) & 1u) {
         if (!*t0)
             *t0 = (now | 1u) & ~2u;
-        else if (hold_ok && !(*t0 & 2u) && now - (*t0 & ~3u) > 700u * 1000u * FM1_TICKS_PER_US) {
+        else if (hold_ok && !(*t0 & 2u) && now - (*t0 & ~3u) > HOME_HOLD_MS * 1000u * FM1_TICKS_PER_US) {
             *t0 |= 2u;
             return BT_HOLD;
         }
@@ -1074,7 +1074,7 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         rec_on = 1;
         rec_toggle();
     }
-    if (rec_down && rec_on && !eaten && !ui.hold_kind && now_ms - rec_t0 >= 700u) {
+    if (rec_down && rec_on && !eaten && !ui.hold_kind && now_ms - rec_t0 >= REC_HOLD_MS) {
         song.rec = prev_rec;                              /* a hold: the press is undone */
         rec_wait = prev_wait;
         ui.msg_t = 0;

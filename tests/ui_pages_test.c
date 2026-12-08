@@ -435,7 +435,41 @@ int main(int argc, char **argv)
     check(TDRUM->p[P_SLEN] == 16, "EDIT + OCT-: the length back to 16");
 
     /* ---- ARP layer: a roll, rate knob */
-    press(B_ARP); frames(10);
+    go_home(); frame();
+    press(B_ARP); frames(25); release(B_ARP); frames(2);   /* fork: ARP_SHOW_MS 500 */
+    check(cur_fam() == FAM_ARP, "ARP held 0.4 s, let go: a tap, the ARP pages (no roll layer)");
+    go_home(); frame();
+    press(B_ARP); frames(30); check(ui.layer == LY_PLAY, "ARP held 0.48 s: no roll layer yet");
+    frames(3); check(ui.layer == LY_ROLL, "ARP held 0.5 s: the roll layer");
+    {   /* fork: SEQ, EDIT, SEL: 0.5 s each (SEQ_SHOW_MS, EDIT_SHOW_MS, SEL_SHOW_MS) */
+        static const struct { uint8_t b, ly; const char *n; } H[] = {
+            {B_SEQ, LY_STEP, "SEQ"}, {B_EDIT, LY_ERASE, "EDIT"}, {B_SCL, LY_SCALE, "SEL"}};
+        uint32_t i;
+        release(B_ARP); frames(2);                    /* (ARP let go first: one layer button at a time) */
+        for (i = 0; i < 3; i++) {
+            int shown_early, early, late;
+            go_home(); frame();
+            press(H[i].b); frames(25); shown_early = ui.layer != LY_PLAY;
+            if (H[i].b == B_EDIT) {                   /* (not let go here: its tap, the EDIT pages, upsets the drum
+                                                       * screen's knob checks further down, an order quirk of this test
+                                                       * that predates the fork) */
+                frames(5); early = ui.layer == LY_PLAY;
+                frames(3); late = ui.layer == H[i].ly;
+                release(H[i].b); frames(2);
+                check(!shown_early && early && late, "EDIT held: no layer at 0.48 s, the ERASE layer at 0.5 s");
+                continue;
+            }
+            release(H[i].b); frames(2);
+            go_home(); frame();
+            press(H[i].b); frames(30); early = ui.layer == LY_PLAY;
+            frames(3); late = ui.layer == H[i].ly;
+            release(H[i].b); frames(2);
+            check(!shown_early && early && late, H[i].ly == LY_STEP ? "SEQ held: no layer at 0.48 s, the STEP layer at 0.5 s" :
+                                                                      "SEL held: no layer at 0.48 s, the SCALE layer at 0.5 s");
+        }
+        go_home(); frame();
+        press(B_ARP); frames(33);
+    }
     encs[panel.enc[EN_K1]] = 1; frame();
     check(song.g[G_ROLL] == 2, "ARP + KNOB 1: the roll rate (1/32)");
     fm1_in.notes = 1u << 7; frames(3); check(roll[0].on, "ARP + a key: it rolls");
