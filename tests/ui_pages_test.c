@@ -594,7 +594,11 @@ int main(int argc, char **argv)
     /* ---- SAVE: tap = the song page; held = the SONG layer (live sections, SONG REC) */
     go_home(); frame();
     song.playing = 0; live_sec = -1; live_req = -1; srec = 0; arrangement_enabled = 0;
-    press(B_SAVE); frames(15); check(ui.layer == LY_SONG, "SAVE held: the song layer");
+    press(B_SAVE); frames(25); release(B_SAVE); frames(2);   /* fork: SAVE_SHOW_MS 500 */
+    check(on_song_page(), "SAVE held 0.4 s, let go: a tap, the song page (no song layer)");
+    go_home(); frame();
+    press(B_SAVE); frames(30); check(ui.layer == LY_PLAY, "SAVE held 0.48 s: no song layer yet");
+    frames(3); check(ui.layer == LY_SONG, "SAVE held 0.5 s: the song layer");
     key(key_of_white(4)); check(sec_stores == 0 && sec_armed == 1u, "store over a used A: asks again");
     key(key_of_white(4)); check(sec_stores == 1 && live_sec == 0, "again: the loop stored in A");
     key(key_of_white(6)); check(sec_stores == 2 && live_sec == 2, "an empty C: stored at once");
@@ -605,7 +609,7 @@ int main(int argc, char **argv)
     release(B_SAVE); frames(2);
     check(chain_n == 0u && chain_taps == 0u && live_req == 0, "one tap, SAVE let go: no chain (as before)");
     live_req = -1;
-    press(B_SAVE); frames(15);                        /* (2.4) SAVE held: A, B, B tapped: a chain on release */
+    press(B_SAVE); frames(33);                        /* (2.4) SAVE held: A, B, B tapped: a chain on release */
     key(key_of_white(0)); key(key_of_white(1));
     check(live_req == 0 && chain_taps == 2u && chain_n == 0u, "SAVE held, A then B tapped: A asked for, the chain building");
     ui.force = 1; frame();
@@ -616,11 +620,11 @@ int main(int argc, char **argv)
     release(B_SAVE); frames(2);
     check(chain_n == 3u && chain_i == 0u && chain_sec[0] == 0 && chain_sec[1] == 1 && chain_sec[2] == 1 && chain_bars == 1u && live_req == 0,
           "SAVE let go: the chain A B B plays (A asked for, 1 bar)");
-    press(B_SAVE); frames(15);
+    press(B_SAVE); frames(33);
     check(str_eq(sub_line(), "chain A B B"), "SAVE held again: the chain shown");
     key(key_of_white(1)); release(B_SAVE); frames(2);
     check(chain_n == 0u && live_req == 1, "a single tap of B: the chain ends, B asked for");
-    press(B_SAVE); frames(15);
+    press(B_SAVE); frames(33);
     live_req = -1; song.playing = 0;
     key(key_of_white(13)); check(srec == 1u && !arrangement_enabled, "SONG REC armed (loop mode)");
     ui.force = 1; frame(); ppm("layer-song");
